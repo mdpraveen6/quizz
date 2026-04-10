@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>QuizMaster Pro | India Edition</title>
+    <script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap');
+        
+        body { 
+            font-family: 'Plus Jakarta Sans', sans-serif; 
+            background: radial-gradient(circle at top right, #1e1b4b, #0f172a); 
+            color: #f8fafc;
+            overflow-x: hidden;
+            min-height: 100vh;
+        }
+
+        .blob {
+            position: absolute;
+            width: 500px;
+            height: 500px;
+            background: linear-gradient(135deg, rgba(79, 70, 229, 0.2) 0%, rgba(147, 51, 234, 0.2) 100%);
+            filter: blur(80px);
+            border-radius: 50%;
+            z-index: -1;
+            animation: move 20s infinite alternate;
+        }
+
+        @keyframes move {
+            from { transform: translate(-10%, -10%); }
+            to { transform: translate(20%, 20%); }
+        }
+
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.03);
+            backdrop-filter: blur(15px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+        }
+
+        .hero-animate {
+            animation: fadeInUp 0.8s ease-out;
+        }
+
+        @keyframes fadeInUp {
+            from { opacity: 0; transform: translateY(30px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .option-btn {
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+    </style>
+</head>
+<body>
+    <div class="blob"></div>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect } = React;
+
+        const DATABASE = [
+            { id: 1, q: "Which Indian state is known as the 'Tea Garden of India'?", options: ["West Bengal", "Assam", "Sikkim", "Kerala"], answer: "Assam", hint: "It is located in Northeast India and is famous for its black tea." },
+            { id: 2, q: "Who was the first Indian woman to win an Olympic medal?", options: ["P.V. Sindhu", "Karnam Malleswari", "Saina Nehwal", "Mary Kom"], answer: "Karnam Malleswari", hint: "She won a bronze medal in weightlifting at the Sydney 2000 Games." },
+            { id: 3, q: "The 'Panchayati Raj' system was first adopted by which Indian state?", options: ["Gujarat", "Rajasthan", "Maharashtra", "Tamil Nadu"], answer: "Rajasthan", hint: "It was inaugurated in Nagaur district on Oct 2, 1959." },
+            { id: 4, q: "Which mountain peak is the highest located entirely within India?", options: ["Mount Everest", "K2", "Nanda Devi", "Kanchenjunga"], answer: "Nanda Devi", hint: "While Kanchenjunga is the highest in India, it sits on the border with Nepal." },
+            { id: 5, q: "In which year did India launch its first satellite, Aryabhata?", options: ["1969", "1975", "1980", "1984"], answer: "1975", hint: "It was named after the famous 5th-century Indian astronomer." },
+            { id: 6, q: "Which classical dance form belongs to the state of Andhra Pradesh?", options: ["Kuchipudi", "Bharatanatyam", "Kathak", "Odissi"], answer: "Kuchipudi", hint: "It shares its name with a village in the Krishna district." },
+            { id: 7, q: "Which Indian city is famously known as the 'City of Lakes'?", options: ["Jaipur", "Udaipur", "Bhopal", "Srinagar"], answer: "Udaipur", hint: "It is often referred to as the 'Venice of the East'." },
+            { id: 8, q: "Who is known as the 'Missile Man of India'?", options: ["Vikram Sarabhai", "Homi J. Bhabha", "Dr. A.P.J. Abdul Kalam", "C.V. Raman"], answer: "Dr. A.P.J. Abdul Kalam", hint: "He also served as the 11th President of India." },
+            { id: 9, q: "Which passes connects India with China in the state of Sikkim?", options: ["Rohtang Pass", "Nathula Pass", "Khardung La", "Zoji La"], answer: "Nathula Pass", hint: "It was a major corridor for the ancient Silk Road." },
+            { id: 10, q: "What is the maximum strength of the Lok Sabha as per the Constitution?", options: ["545", "550", "552", "560"], answer: "552", hint: "This includes members representing States and Union Territories." }
+        ];
+
+        function App() {
+            const [gameState, setGameState] = useState('START');
+            const [questions, setQuestions] = useState([]);
+            const [currentIdx, setCurrentIdx] = useState(0);
+            const [score, setScore] = useState({ right: 0, wrong: 0 });
+            const [selectedChoice, setSelectedChoice] = useState(null);
+            const [showHint, setShowHint] = useState(false);
+
+            const startQuiz = () => {
+                const shuffled = [...DATABASE].sort(() => 0.5 - Math.random());
+                setQuestions(shuffled);
+                setScore({ right: 0, wrong: 0 });
+                setCurrentIdx(0);
+                setSelectedChoice(null);
+                setShowHint(false);
+                setGameState('PLAY');
+            };
+
+            const handleChoice = (choice) => {
+                if (selectedChoice) return;
+                setSelectedChoice(choice);
+                const isCorrect = choice === questions[currentIdx].answer;
+                if (isCorrect) setScore(prev => ({ ...prev, right: prev.right + 1 }));
+                else setScore(prev => ({ ...prev, wrong: prev.wrong + 1 }));
+
+                setTimeout(() => {
+                    if (currentIdx < questions.length - 1) {
+                        setCurrentIdx(prev => prev + 1);
+                        setSelectedChoice(null);
+                        setShowHint(false);
+                    } else {
+                        setGameState('RESULT');
+                    }
+                }, 1000);
+            };
+
+            const LandingPage = () => (
+                <div className="min-h-screen flex flex-col items-center justify-center p-6 hero-animate">
+                    <div className="max-w-4xl w-full text-center">
+                        <h1 className="text-6xl md:text-8xl font-black mb-10 tracking-tighter bg-clip-text text-transparent bg-gradient-to-r from-white to-slate-500">
+                            QUIZMASTER
+                        </h1>
+
+                        <p className="text-slate-400 text-lg md:text-xl mb-12 max-w-2xl mx-auto leading-relaxed">
+                            A high-performance assessment tool designed to test your knowledge of India. 
+                            Complete the evaluation to view your performance analytics.
+                        </p>
+
+                        <div className="flex flex-col items-center justify-center gap-4 mb-20">
+                            <button 
+                                onClick={startQuiz}
+                                className="group relative px-12 py-6 bg-indigo-600 hover:bg-indigo-500 text-white rounded-2xl font-bold text-xl transition-all flex items-center gap-3 shadow-xl shadow-indigo-500/20"
+                            >
+                                Start Assessment
+                                <i className="fa-solid fa-arrow-right group-hover:translate-x-1 transition-transform"></i>
+                            </button>
+                        </div>
+
+                        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 text-left">
+                            <div className="glass-panel p-6 rounded-3xl">
+                                <i className="fa-solid fa-bolt-lightning text-indigo-500 text-2xl mb-4"></i>
+                                <h3 className="font-bold text-white mb-2">Instant Results</h3>
+                                <p className="text-slate-500 text-sm">See your accuracy immediately after the final question.</p>
+                            </div>
+                            <div className="glass-panel p-6 rounded-3xl">
+                                <i className="fa-solid fa-shuffle text-emerald-500 text-2xl mb-4"></i>
+                                <h3 className="font-bold text-white mb-2">Randomized</h3>
+                                <p className="text-slate-500 text-sm">Questions are selected randomly from our India database.</p>
+                            </div>
+                            <div className="glass-panel p-6 rounded-3xl">
+                                <i className="fa-solid fa-lightbulb text-amber-500 text-2xl mb-4"></i>
+                                <h3 className="font-bold text-white mb-2">Smart Hints</h3>
+                                <p className="text-slate-500 text-sm">Use professional hints to guide your logic during the test.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            );
+
+            if (gameState === 'START') return <LandingPage />;
+
+            if (gameState === 'PLAY') {
+                const currentQuestion = questions[currentIdx];
+                const progress = ((currentIdx + 1) / questions.length) * 100;
+
+                return (
+                    <div className="min-h-screen flex flex-col items-center justify-center p-6 hero-animate">
+                        <div className="max-w-2xl w-full">
+                            <div className="flex justify-between items-end mb-6 px-2">
+                                <div className="flex-1 mr-8">
+                                    <div className="flex justify-between text-xs font-bold text-indigo-400 uppercase tracking-widest mb-2">
+                                        <span>Progress</span>
+                                        <span>{currentIdx + 1} / {questions.length}</span>
+                                    </div>
+                                    <div className="w-full h-2 bg-white/10 rounded-full overflow-hidden">
+                                        <div className="h-full bg-indigo-500 transition-all duration-500" style={{width: `${progress}%`}}></div>
+                                    </div>
+                                </div>
+                                <div className="flex gap-4">
+                                    <div className="text-right">
+                                        <span className="text-emerald-400 font-bold text-xl">{score.right}</span>
+                                        <span className="text-slate-500 text-[10px] block uppercase font-bold">Right</span>
+                                    </div>
+                                    <div className="text-right">
+                                        <span className="text-rose-500 font-bold text-xl">{score.wrong}</span>
+                                        <span className="text-slate-500 text-[10px] block uppercase font-bold">Wrong</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div className="glass-panel p-8 md:p-12 rounded-[2.5rem] relative overflow-hidden">
+                                <h2 className="text-2xl md:text-3xl font-bold mb-8 leading-tight text-white">
+                                    {currentQuestion.q}
+                                </h2>
+
+                                <div className="grid grid-cols-1 gap-4">
+                                    {currentQuestion.options.map((option) => {
+                                        const isSelected = selectedChoice === option;
+                                        const isCorrect = option === currentQuestion.answer;
+                                        let borderClass = "border-white/10 bg-white/5 hover:bg-white/10";
+                                        if (selectedChoice) {
+                                            if (isCorrect) borderClass = "border-emerald-500/50 bg-emerald-500/20 text-emerald-400";
+                                            else if (isSelected) borderClass = "border-rose-500/50 bg-rose-500/20 text-rose-400";
+                                        }
+
+                                        return (
+                                            <button
+                                                key={option}
+                                                disabled={!!selectedChoice}
+                                                onClick={() => handleChoice(option)}
+                                                className={`option-btn group p-5 rounded-2xl border-2 text-left font-semibold flex justify-between items-center ${borderClass}`}
+                                            >
+                                                {option}
+                                                {selectedChoice && isCorrect && <i className="fa-solid fa-check-circle text-emerald-500"></i>}
+                                                {selectedChoice && isSelected && !isCorrect && <i className="fa-solid fa-times-circle text-rose-500"></i>}
+                                            </button>
+                                        );
+                                    })}
+                                </div>
+
+                                <div className="mt-8 pt-6 border-t border-white/5 text-center">
+                                    {showHint ? (
+                                        <div className="flex items-start gap-3 p-4 bg-amber-500/10 border border-amber-500/20 rounded-xl text-left">
+                                            <i className="fa-solid fa-lightbulb text-amber-500 mt-1"></i>
+                                            <p className="text-amber-200 text-sm italic">{currentQuestion.hint}</p>
+                                        </div>
+                                    ) : (
+                                        <button 
+                                            onClick={() => setShowHint(true)}
+                                            className="text-slate-500 hover:text-indigo-400 text-xs font-bold tracking-widest uppercase transition-colors"
+                                        >
+                                            REVEAL HINT
+                                        </button>
+                                    )}
+                                </div>
+                            </div>
+                            <button onClick={() => setGameState('START')} className="mt-8 text-slate-500 hover:text-white text-xs font-bold uppercase tracking-widest block mx-auto">
+                                <i className="fa-solid fa-xmark mr-2"></i> Quit Session
+                            </button>
+                        </div>
+                    </div>
+                );
+            }
+
+            if (gameState === 'RESULT') {
+                const total = questions.length;
+                const accuracy = Math.round((score.right / total) * 100);
+
+                return (
+                    <div className="min-h-screen flex items-center justify-center p-6 hero-animate">
+                        <div className="glass-panel p-10 md:p-16 rounded-[3rem] max-w-lg w-full text-center">
+                            <div className="w-20 h-20 bg-indigo-600 rounded-full flex items-center justify-center mx-auto mb-6 shadow-2xl">
+                                <i className="fa-solid fa-trophy text-3xl text-white"></i>
+                            </div>
+                            <h2 className="text-4xl font-black mb-10 text-white uppercase tracking-tight">Results</h2>
+
+                            <div className="grid grid-cols-2 gap-4 mb-10">
+                                <div className="p-6 bg-white/5 rounded-3xl border border-white/10 text-center">
+                                    <div className="text-3xl font-black text-white">{accuracy}%</div>
+                                    <div className="text-[10px] font-bold text-slate-500 uppercase mt-1 tracking-widest">Accuracy</div>
+                                </div>
+                                <div className="p-6 bg-white/5 rounded-3xl border border-white/10 text-center">
+                                    <div className="text-3xl font-black text-white">{score.right}/{total}</div>
+                                    <div className="text-[10px] font-bold text-slate-500 uppercase mt-1 tracking-widest">Score</div>
+                                </div>
+                            </div>
+
+                            <button 
+                                onClick={startQuiz}
+                                className="w-full py-5 bg-white text-black hover:bg-slate-200 rounded-2xl font-black text-lg transition-all"
+                            >
+                                Try Again
+                            </button>
+                            <button 
+                                onClick={() => setGameState('START')}
+                                className="w-full mt-4 py-3 text-slate-400 hover:text-white font-bold transition-all text-sm uppercase tracking-widest"
+                            >
+                                Exit
+                            </button>
+                        </div>
+                    </div>
+                );
+            }
+        }
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
